@@ -18,6 +18,13 @@ dsh plugin --profile desktop add "link:D:\docker_and_big_models\开源仓库-分
 
 然后在 `~/.dsh/profiles/desktop/package.json` 的 `dsh.profile.bundles` 里加上 `"dsh-minimax-chat"`，重启 DSH。
 
+## 窗口形态
+
+拉起 Chrome 时用 `--app=<siteUrl>`，窗口没有地址栏、没有标签页，看起来就是一个
+MiniMax 客户端。想换回普通浏览器窗口就把配置里的 `appMode` 设成 `false`。
+
+冷启动时页面要几秒才渲染出侧边栏，插件会等它就绪再读任务列表。
+
 ## 首次使用：登录一次
 
 插件会用一个**专用 Chrome profile**（默认 `%LOCALAPPDATA%\dsh\chrome-profile-minimax`）拉起 Chrome，

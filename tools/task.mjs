@@ -33,6 +33,7 @@ const opts = {
   site: DEFAULT_HOME,
   timeout: 300000,
   stdinJson: false,
+  appMode: true,
   json: false,
 }
 
@@ -70,7 +71,7 @@ async function readStdin() {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-const bridge = new MinimaxBridge({ port: opts.cdp, chromeExe: opts.exe, siteUrl: opts.site })
+const bridge = new MinimaxBridge({ port: opts.cdp, chromeExe: opts.exe, siteUrl: opts.site, appMode: opts.appMode })
 
 try {
   if (opts.stdinJson) {
@@ -81,6 +82,7 @@ try {
     if (Number(j.timeoutMs) > 0) opts.timeout = Number(j.timeoutMs)
     if (j.formatHint !== undefined) opts.formatHint = String(j.formatHint)
     if (j.sessionId !== undefined) opts.sessionId = String(j.sessionId)
+    if (j.appMode !== undefined) opts.appMode = j.appMode !== false
     if (j.siteUrl) opts.site = String(j.siteUrl)
   }
 

@@ -30,6 +30,7 @@ const opts = {
   site: DEFAULT_HOME,
   json: false,
   stdinJson: false,
+  appMode: true,
 }
 
 const argv = process.argv.slice(2)
@@ -56,7 +57,7 @@ const out = (obj) => {
   if (obj.total > obj.items.length) console.log(`… 共 ${obj.total} 条，只显示前 ${obj.items.length} 条`)
 }
 
-const bridge = new MinimaxBridge({ port: opts.cdp, chromeExe: opts.exe, siteUrl: opts.site })
+const bridge = new MinimaxBridge({ port: opts.cdp, chromeExe: opts.exe, siteUrl: opts.site, appMode: opts.appMode })
 
 async function readStdin() {
   const chunks = []
@@ -69,6 +70,7 @@ try {
     const raw = await readStdin()
     const j = raw.trim() ? JSON.parse(raw) : {}
     if (Number(j.limit) > 0) opts.limit = Number(j.limit)
+    if (j.appMode !== undefined) opts.appMode = j.appMode !== false
   }
   await bridge.connect()
   const r = await bridge.sessions({ limit: opts.limit })
