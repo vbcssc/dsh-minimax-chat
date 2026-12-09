@@ -46,6 +46,16 @@ minimax_task({
 **文件必须走 `files`，不要把内容读出来贴进 `prompt`。** 贴进去的代价：内容先进主模型上下文再原样发出（付两遍）、
 大文件会被 `read` 的 limit 截断（它看到残本）、几万字塞一次可能被拒收。
 
+接着某个旧任务继续问：
+
+```js
+minimax_sessions({ limit: 10 })          // 拿到任务 id
+minimax_task({
+  prompt: '刚才那个结论再展开一步',
+  session: '472050109121056',            // 传 session 就在同一个任务里续跑
+})
+```
+
 命令行等价：
 
 ```bash
@@ -58,6 +68,8 @@ node tools/task.mjs "概括这份文档" --file "D:/docs/a.md" --json
 |---|---|---|
 | 纯问答（3+4） | 12.5s | 回答 `7`，状态「共执行 5 秒」 |
 | 传 18KB Markdown 后概括 | 41.9s | `attached: 1`，状态「共执行 39 秒 思考 1 次, 查看 1 个文件」，概括准确 |
+| 列出最近任务 | ~5s | 4 条，id 与任务页 `/mavis?id=` 一致 |
+| 续跑同一任务 | 10.7s | `resumed: true`，返回新问题的答案而不是上一轮的 |
 
 ## 限制
 
@@ -74,7 +86,8 @@ node tools/task.mjs "概括这份文档" --file "D:/docs/a.md" --json
 | `lib/index.js` | 插件壳：注册 `minimax_task` / `minimax_status`，参数校验，子进程调度 |
 | `lib/bridge.mjs` | CDP 驱动层：启动/连接 Chrome、提交任务、等完成、提取产出、上传附件 |
 | `lib/resolve-node.mjs` | 在 Electron 宿主里找到真正的 node 可执行文件 |
-| `tools/task.mjs` | 命令行入口（插件通过它跑子进程） |
+| `tools/task.mjs` | 命令行入口：提交任务（插件通过它跑子进程） |
+| `tools/sessions.mjs` | 命令行入口：列出最近任务 |
 | `cordis.patch.yml` | bundle patch：端口、Chrome 路径、超时等配置 |
 | `tests/plugin.test.mjs` | 离线单测（不启动浏览器） |
 
@@ -89,3 +102,5 @@ node tools/task.mjs "概括这份文档" --file "D:/docs/a.md" --json
 | 任务页 | `/mavis?id=<数字>` |
 | 产出 | `.matrix-markdown` |
 | 执行状态 | `.mavis-turn-process-disclosure`（「共执行 X 秒」） |
+| 任务列表分组 | `[data-sidebar-drop-id="recent-sessions"]`（项目分组是 `projects`） |
+| 任务项 | `button[data-session-rename-trigger]`，属性值即任务 id |

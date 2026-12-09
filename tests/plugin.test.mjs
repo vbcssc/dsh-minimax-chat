@@ -10,9 +10,9 @@ function collect(config = {}) {
   return tools
 }
 
-test('apply 注册 minimax_task 与 minimax_status', () => {
+test('apply 注册 minimax_task / minimax_sessions / minimax_status', () => {
   const tools = collect({})
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['minimax_status', 'minimax_task'])
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['minimax_sessions', 'minimax_status', 'minimax_task'])
 })
 
 test('enabled=false 时一个工具都不注册', () => {
@@ -46,6 +46,24 @@ test('resolveConfig 拒绝非法数值', () => {
   const c = resolveConfig({ cdpPort: 'abc', timeoutMs: -5 })
   assert.equal(c.cdpPort, DEFAULTS.cdpPort)
   assert.equal(c.timeoutMs, DEFAULTS.timeoutMs)
+})
+
+test('minimax_sessions 只接受可选 limit', () => {
+  const sessions = collect({}).find((t) => t.name === 'minimax_sessions')
+  assert.deepEqual(Object.keys(sessions.parameters.properties), ['limit'])
+  assert.equal(sessions.parameters.additionalProperties, false)
+})
+
+test('minimax_sessions render 区分找不到分组与空列表', () => {
+  const sessions = collect({}).find((t) => t.name === 'minimax_sessions')
+  assert.match(sessions.output.render({}, { found: false, items: [], total: 0 }), /没有「最近任务」/)
+  assert.match(sessions.output.render({}, { found: true, items: [], total: 0 }), /没有历史任务/)
+  assert.match(sessions.output.render({}, { found: true, items: [{ id: '1', title: 'a' }], total: 5 }), /共 5 条/)
+})
+
+test('minimax_task 支持 session 续跑参数', () => {
+  const task = collect({}).find((t) => t.name === 'minimax_task')
+  assert.equal(task.parameters.properties.session.type, 'string')
 })
 
 test('minimax_task render 带耗时、状态、附件与链接', () => {

@@ -1,6 +1,6 @@
 {
   "name": "dsh-minimax-chat",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "把 MiniMax Code（agent.minimax.cn）接进 DeepSeek Harness：minimax_task 提交任务、上传文件、等待执行并取回产出，minimax_status 定位故障。基于 CDP 驱动一个专用 Chrome 配置目录，复用网页里的登录态，不需要 API Key。",
   "keywords": [
     "dsh",
@@ -28,6 +28,7 @@
   ],
   "scripts": {
     "minimax": "node tools/task.mjs",
+    "minimax-sessions": "node tools/sessions.mjs",
     "test": "node --test tests/plugin.test.mjs"
   },
   "engines": {

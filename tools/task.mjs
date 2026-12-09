@@ -80,6 +80,7 @@ try {
     opts.files = Array.isArray(j.files) ? j.files.filter(Boolean) : opts.files
     if (Number(j.timeoutMs) > 0) opts.timeout = Number(j.timeoutMs)
     if (j.formatHint !== undefined) opts.formatHint = String(j.formatHint)
+    if (j.sessionId !== undefined) opts.sessionId = String(j.sessionId)
     if (j.siteUrl) opts.site = String(j.siteUrl)
   }
 
@@ -88,6 +89,7 @@ try {
     files: opts.files,
     timeoutMs: opts.timeout,
     formatHint: opts.formatHint || '',
+    sessionId: opts.sessionId || '',
   })
   out({ ok: true, ...r })
 } catch (e) {
