@@ -3,7 +3,9 @@
 把 [MiniMax Code](https://agent.minimax.cn/) 接进 DeepSeek Harness：把整份文件交给它，只把结论拿回来。
 
 MiniMax Code 是**任务式** agent（首页提交 prompt → `/mavis?id=<数字>` 任务页 → 它自己调工具跑完），
-不是一问一答的聊天框。所以工具叫 `minimax_task`，语义是「交一个任务、等它跑完、取产出」。
+不是一问一答的聊天框。工具名仍然叫 `minimax_chat`，和另外几个 chat 工具保持一致——
+「任务式还是问答式」是描述里讲的事，不该让调用方从名字去猜。它的语义是「交一个任务、等它跑完、取产出」，
+也可以 `wait: false` 交完就走、`read: true` 稍后取。
 
 ## 为什么
 
@@ -44,7 +46,7 @@ MiniMax 客户端。想换回普通浏览器窗口就把配置里的 `appMode` �
 ## 用法
 
 ```js
-minimax_task({
+minimax_chat({
   prompt: '这份文件里 SPI 驱动的 probe 流程分几步？每步的关键函数名和它解决的问题。',
   files: ['D:/proj/linux/drivers/spi/spi-rockchip.c'],
 })
@@ -57,7 +59,7 @@ minimax_task({
 
 ```js
 minimax_sessions({ limit: 10 })          // 拿到任务 id
-minimax_task({
+minimax_chat({
   prompt: '刚才那个结论再展开一步',
   session: '472050109121056',            // 传 session 就在同一个任务里续跑
 })
@@ -90,7 +92,7 @@ node tools/task.mjs "概括这份文档" --file "D:/docs/a.md" --json
 
 | 文件 | 作用 |
 |---|---|
-| `lib/index.js` | 插件壳：注册 `minimax_task` / `minimax_status`，参数校验，子进程调度 |
+| `lib/index.js` | 插件壳：注册 `minimax_chat` / `minimax_status`，参数校验，子进程调度 |
 | `lib/bridge.mjs` | CDP 驱动层：启动/连接 Chrome、提交任务、等完成、提取产出、上传附件 |
 | `lib/resolve-node.mjs` | 在 Electron 宿主里找到真正的 node 可执行文件 |
 | `tools/task.mjs` | 命令行入口：提交任务（插件通过它跑子进程） |
