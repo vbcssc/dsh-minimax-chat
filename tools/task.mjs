@@ -84,16 +84,27 @@ try {
     if (j.sessionId !== undefined) opts.sessionId = String(j.sessionId)
     if (j.appMode !== undefined) opts.appMode = j.appMode !== false
     if (j.siteUrl) opts.site = String(j.siteUrl)
+    if (j.action !== undefined) opts.action = String(j.action)
+    if (j.wait !== undefined) opts.wait = j.wait !== false
   }
 
-  const r = await bridge.run({
-    prompt: opts.prompt,
-    files: opts.files,
-    timeoutMs: opts.timeout,
-    formatHint: opts.formatHint || '',
-    sessionId: opts.sessionId || '',
-  })
-  out({ ok: true, ...r })
+  // read 模式：只打开任务读最后一条回答，不提交任何东西
+  if (opts.action === 'read') {
+    const id = opts.sessionId || ''
+    if (!id) throw new Error('read 需要 sessionId（上一次调用返回的 taskId）')
+    const r = await bridge.readSessionAnswer(id, { timeoutMs: opts.timeout })
+    out({ ok: true, answer: r.answer, status: r.status, taskId: r.taskId, pending: Boolean(r.pending), ms: 0 })
+  } else {
+    const r = await bridge.run({
+      prompt: opts.prompt,
+      files: opts.files,
+      timeoutMs: opts.timeout,
+      formatHint: opts.formatHint || '',
+      sessionId: opts.sessionId || '',
+      wait: opts.wait !== false,
+    })
+    out({ ok: true, ...r })
+  }
 } catch (e) {
   out({ ok: false, error: e?.message || String(e) })
   process.exitCode = 1

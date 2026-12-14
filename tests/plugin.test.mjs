@@ -20,11 +20,14 @@ test('enabled=false 时一个工具都不注册', () => {
   assert.equal(tools.length, 0)
 })
 
-test('minimax_task 必填 prompt，files 是字符串数组', () => {
+test('minimax_task 的 files 是字符串数组，支持异步提交与只读取结果', () => {
   const task = collect({}).find((t) => t.name === 'minimax_task')
-  assert.deepEqual(task.parameters.required, ['prompt'])
+  // prompt 不再是硬必需：read: true 只读任务、不提交任何东西
+  assert.deepEqual(task.parameters.required ?? [], [])
   assert.equal(task.parameters.properties.files.type, 'array')
   assert.equal(task.parameters.properties.files.items.type, 'string')
+  assert.equal(task.parameters.properties.wait.type, 'boolean')
+  assert.equal(task.parameters.properties.read.type, 'boolean')
   assert.equal(task.parameters.additionalProperties, false)
 })
 
