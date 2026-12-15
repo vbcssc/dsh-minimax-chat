@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, resolveConfig, DEFAULTS } from '../lib/index.js'
+import { apply, resolveConfig, mapUsage, DEFAULTS } from '../lib/index.js'
+import { MinimaxBridge } from '../lib/bridge.mjs'
 
 /** 收集 apply 注册的工具。 */
 function collect(config = {}) {
@@ -97,4 +98,70 @@ test('minimax_status render 区分未启动与未登录', () => {
 test('minimax_chat 拒绝空 prompt', async () => {
   const task = collect({}).find((t) => t.name === 'minimax_chat')
   await assert.rejects(() => task.execute({ prompt: '   ' }, {}), /prompt 不能为空/)
+})
+
+test('mapUsage 把 bridge 的 usage 转成 snake_case，缺的字段不写', () => {
+  const u = mapUsage({
+    totalTokens: 19515, inputTokens: 56, outputTokens: 3, cacheRead: 19456,
+    contextWindow: 512000, progress: 0.038115234375, percent: 3.8115234375, capturedAt: 1797318462498,
+  })
+  assert.equal(u.total_tokens, 19515)
+  assert.equal(u.input_tokens, 56)
+  assert.equal(u.output_tokens, 3)
+  assert.equal(u.cache_read, 19456)
+  assert.equal(u.context_window, 512000)
+  assert.equal(u.percent, 3.8115234375)
+  assert.equal(u.progress, 0.038115234375)
+  assert.equal(u.capturedAt, undefined)
+  assert.equal(u.captured_at, undefined)
+  assert.equal(mapUsage(null), undefined)
+  assert.equal(mapUsage({ contextWindow: null, percent: undefined }), undefined)
+})
+
+test('minimax_chat 的输出 schema 声明 usage 对象', () => {
+  const task = collect({}).find((t) => t.name === 'minimax_chat')
+  const u = task.output.schema.properties.usage
+  assert.equal(u.type, 'object')
+  assert.equal(u.additionalProperties, false)
+  assert.deepEqual(Object.keys(u.properties).sort(), [
+    'cache_read', 'context_window', 'input_tokens', 'output_tokens', 'percent', 'progress', 'total_tokens',
+  ])
+})
+
+test('render 在拿到 usage 时显示上下文百分比，没拿到时不显示', () => {
+  const task = collect({}).find((t) => t.name === 'minimax_chat')
+  const base = { seconds: 7.6, status: '共执行 2 秒', task_id: 't', url: 'u', attached: 0, resumed: false, truncated: false, pending: false }
+  const withUsage = task.output.render({}, { ...base, usage: { percent: 3.8115 } })
+  assert.match(withUsage, /上下文已用 3\.81%/)
+  const without = task.output.render({}, base)
+  assert.doesNotMatch(without, /上下文已用/)
+})
+
+test('readUsage 解析 MiniMax 的 usage 并算出百分比', async () => {
+  const b = new MinimaxBridge({ port: 65533 })
+  b.session = {
+    evaluate: async () => JSON.stringify({
+      last: { total_tokens: 19515, context_window: 512000, input_tokens: 56, output_tokens: 3, cache_read: 19456 },
+      capturedAt: 123,
+    }),
+  }
+  const u = await b.readUsage()
+  assert.equal(u.totalTokens, 19515)
+  assert.equal(u.inputTokens, 56)
+  assert.equal(u.outputTokens, 3)
+  assert.equal(u.cacheRead, 19456)
+  assert.equal(u.contextWindow, 512000)
+  assert.ok(Math.abs(u.percent - 3.8115) < 0.001)
+  // 还没抓到
+  b.session = { evaluate: async () => JSON.stringify({ last: null, capturedAt: 0 }) }
+  assert.equal(await b.readUsage(), null)
+  // 没有探针
+  b.session = { evaluate: async () => 'null' }
+  assert.equal(await b.readUsage(), null)
+})
+
+test('MinimaxBridge 带有用量探针方法', () => {
+  assert.equal(typeof MinimaxBridge.prototype.installUsageHook, 'function')
+  assert.equal(typeof MinimaxBridge.prototype.resetUsage, 'function')
+  assert.equal(typeof MinimaxBridge.prototype.readUsage, 'function')
 })

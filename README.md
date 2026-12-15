@@ -80,6 +80,32 @@ node tools/task.mjs "概括这份文档" --file "D:/docs/a.md" --json
 | 列出最近任务 | ~5s | 4 条，id 与任务页 `/mavis?id=` 一致 |
 | 续跑同一任务 | 10.7s | `resumed: true`，返回新问题的答案而不是上一轮的 |
 
+## 上下文用量（usage）
+
+页面不显示用了多少，但 MiniMax 的 `/minimax-cloud/api/v1/session/<id>/message` 响应里带 `usage`（实测）：
+
+```json
+"usage": {"total_tokens": 19516, "context_window": 512000, "input_tokens": 57, "output_tokens": 3, "cache_read": 19456}
+```
+
+`total_tokens = input_tokens + output_tokens + cache_read`（57 + 3 + 19456 = 19516）。插件在页面里 hook 了 XHR / fetch，把最近一次带 `total_tokens` 的 usage 抄到 `window.__dshUsageHook`，随 `minimax_chat` 的返回值一起给：
+
+```json
+"usage": {
+  "total_tokens": 19516,
+  "input_tokens": 57,
+  "output_tokens": 3,
+  "cache_read": 19456,
+  "context_window": 512000,
+  "percent": 3.81171875,
+  "progress": 0.0381171875
+}
+```
+
+- `percent = total_tokens / context_window × 100`，分母直接用响应里的 `context_window`（实测 512000）。
+- 每次 `run()` 发消息前清掉上一轮的记录（`resetUsage()`）；没抓到本轮响应时返回值里没有 `usage` 字段，不拿旧值冒充。
+- 工具渲染的首行会显示「上下文已用 x.xx%」。
+
 ## 限制
 
 - **额度**：MiniMax Code 是订阅制 + 每日免费积分。页面提示「积分余额不足 1000」时，复杂任务可能跑不动。
